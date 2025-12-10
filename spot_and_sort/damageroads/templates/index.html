@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full Stack Development</title>
+    <style>
+        body {
+            background-color: #f0f0f0;
+            text-align: center;
+        }
+        h1 {
+            color: #fff;
+            background-color: #2c3e50;
+            font-size: 3em;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        p {
+            color: #555;
+            font-size: 1.5em;
+        }
+        a {
+            color: #0066cc;
+            font-size: 1.3em;
+            text-decoration: none;
+            background-color: #e0e0e0;
+            padding: 10px 20px;
+            border-radius: 5px;
+        }
+        a:hover {
+            background-color: #d0d0d0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Spot And Sort</h1>
+    <p>Reporting system:To report damaged roads and other issues in your area click the register button below.</p>
+    <a href="{% url 'register' %}">Register</a>
+</body>
+</html>

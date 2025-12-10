@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Report Problem — Upload Image + Description + Severity</title>
+<style>
+  :root{
+    --bg1:#f8f9fa;
+    --bg2:#e9ecef;
+    --card:#ffffff;
+    --muted:#495057;
+    --accent:#0d6efd;
+    --success:#198754;
+    --danger:#dc3545;
+    --glass: rgba(255,255,255,0.85);
+    font-family: Inter, Poppins, system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    min-height:100vh;
+    margin:0;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 20px;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    color:#212529;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:950px;
+    display:grid;
+    grid-template-columns: 420px 1fr;
+    gap:24px;
+  }
+
+  .panel{
+    background:var(--card);
+    border-radius:12px;
+    padding:18px;
+    box-shadow:0 6px 20px rgba(0,0,0,0.08);
+    border:1px solid rgba(0,0,0,0.05);
+    color:#212529;
+  }
+
+  h1{font-size:20px;margin:0 0 12px; color: #212529}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .field{margin-bottom:14px}
+  input[type="text"], textarea, select{
+    width:100%;
+    padding:10px 12px;
+    border-radius:6px;
+    border:1px solid #ced4da;
+    background:#f8f9fa;
+    color:#212529;
+    outline:none;
+    resize:vertical;
+    font-size:14px;
+  }
+  textarea{min-height:100px}
+
+  /* Image uploader */
+  .uploader{
+    border:2px dashed #ced4da;
+    padding:12px;
+    border-radius:10px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    transition:all .15s ease;
+    background:#f8f9fa;
+  }
+  .uploader.dragover{border-color:var(--accent); background: rgba(13,110,253,0.05)}
+  .uploader input[type="file"]{position:absolute; inset:0; opacity:0; cursor:pointer}
+  .preview{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+  }
+  .preview img{
+    max-width:100%;
+    max-height:200px;
+    border-radius:6px;
+    object-fit:cover;
+    box-shadow:0 4px 12px rgba(0,0,0,0.1);
+    border:1px solid #dee2e6;
+  }
+
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{
+    padding:10px 14px;
+    border-radius:6px;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    background:var(--accent);
+    color:#fff;
+  }
+  .btn.ghost{background:transparent;border:1px solid #ced4da; color:var(--muted)}
+  .btn.danger{background:var(--danger); color:#fff}
+
+  /* severity pills */
+  .severity{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .pill{
+    padding:8px 12px;
+    border-radius:999px;
+    font-size:13px;
+    cursor:pointer;
+    user-select:none;
+    border:1px solid #dee2e6;
+    background:#f8f9fa;
+    color:#212529;
+  }
+  .pill[data-level="Low"]{border-left:4px solid #198754;}
+  .pill[data-level="Medium"]{border-left:4px solid #0d6efd;}
+  .pill[data-level="High"]{border-left:4px solid #ffc107;}
+  .pill[data-level="Critical"]{border-left:4px solid #dc3545;}
+  .pill.active{outline:2px solid rgba(13,110,253,0.3); transform:translateY(-1px)}
+
+  /* submissions list */
+  .list{
+    display:grid;
+    gap:12px;
+    max-height:75vh;
+    overflow:auto;
+    padding-right:6px;
+  }
+  .card{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    padding:10px;
+    border-radius:6px;
+    background:#f8f9fa;
+    border:1px solid #dee2e6;
+  }
+  .card img{width:120px;height:80px;border-radius:6px;object-fit:cover;flex:0 0 120px}
+  .card .meta{flex:1}
+  .card .meta h3{margin:0;font-size:15px; color:#212529}
+  .card .meta p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .card .meta .sev{margin-top:8px;font-weight:700;font-size:12px;padding:6px 8px;border-radius:6px;display:inline-block}
+  .sev.Low{background:rgba(25,135,84,0.1); color:#198754}
+  .sev.Medium{background:rgba(13,110,253,0.1); color:#0d6efd}
+  .sev.High{background:rgba(255,193,7,0.1); color:#ffc107}
+  .sev.Critical{background:rgba(220,53,69,0.1); color:#dc3545}
+
+  .card .actions{display:flex; flex-direction:column; gap:6px}
+  .small{font-size:12px;padding:6px 8px;border-radius:6px;background:transparent;border:1px solid #dee2e6;cursor:pointer}
+
+  @media (max-width:880px){
+    .wrap{grid-template-columns:1fr; padding-bottom:30px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- FORM PANEL -->
+  <section class="panel" aria-labelledby="reportTitle">
+    <h1 id="reportTitle">Report a Problem</h1>
+
+    <div class="field">
+      <label for="imageInput">Image (photo)</label>
+      <div id="uploader" class="uploader" tabindex="0">
+        <div class="preview" id="previewArea">
+          <div style="color:var(--muted);font-size:13px">Click or drag an image here</div>
+        </div>
+        <input id="imageInput" type="file" accept="image/*" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="desc">Description</label>
+      <textarea id="desc" placeholder="Describe the problem: location, what happened, any notes..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Select problem severity</label>
+      <div class="severity" id="severityGroup" role="radiogroup" aria-label="Severity">
+        <div class="pill" data-level="Low" tabindex="0">Low</div>
+        <div class="pill" data-level="Medium" tabindex="0">Medium</div>
+        <div class="pill" data-level="High" tabindex="0">High</div>
+        <div class="pill" data-level="Critical" tabindex="0">Critical</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center; margin-top:6px">
+      <button id="submitBtn" class="btn" type="button">Submit Report</button>
+      <button id="clearBtn" class="btn ghost" type="button">Clear Form</button>
+    </div>
+
+    <p id="formMsg" style="margin-top:10px;font-size:13px;color:var(--muted)"></p>
+  </section>
+
+  <!-- SUBMISSIONS LIST -->
+  <section class="panel" aria-labelledby="listTitle">
+    <h1 id="listTitle">Submitted Reports</h1>
+    <div class="list" id="reportsList" aria-live="polite"></div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button id="clearAll" class="btn ghost" type="button">Clear All</button>
+      <div style="flex:1"></div>
+      <small style="color:var(--muted); align-self:center">Saved in browser (localStorage)</small>
+    </div>
+  </section>
+</div>
+
+<script>
+const imageInput = document.getElementById('imageInput');
+const uploader = document.getElementById('uploader');
+const previewArea = document.getElementById('previewArea');
+const desc = document.getElementById('desc');
+const severityGroup = document.getElementById('severityGroup');
+const submitBtn = document.getElementById('submitBtn');
+const clearBtn = document.getElementById('clearBtn');
+const formMsg = document.getElementById('formMsg');
+const reportsList = document.getElementById('reportsList');
+const clearAll = document.getElementById('clearAll');
+
+let currentImageData = null;
+let selectedSeverity = null;
+const STORAGE_KEY = 'reports_v1';
+
+function showPreview(dataUrl){
+  previewArea.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  img.alt = 'Selected photo';
+  previewArea.appendChild(img);
+  const note = document.createElement('div');
+  note.style.color = 'var(--muted)';
+  note.style.fontSize = '12px';
+  note.textContent = 'Click image to replace';
+  previewArea.appendChild(note);
+}
+
+function clearPreview(){
+  previewArea.innerHTML = '<div style="color:var(--muted);font-size:13px">Click or drag an image here</div>';
+  currentImageData = null;
+}
+
+// Image upload
+imageInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { showMessage('Please select an image file', true); return; }
+  const reader = new FileReader();
+  reader.onload = () => { currentImageData = reader.result; showPreview(currentImageData); }
+  reader.readAsDataURL(file);
+});
+
+// drag & drop
+['dragenter','dragover'].forEach(ev => {
+  uploader.addEventListener(ev, e => { e.preventDefault(); uploader.classList.add('dragover'); });
+});
+['dragleave','drop'].forEach(ev => {
+  uploader.addEventListener(ev, e => { e.preventDefault(); uploader.classList.remove('dragover'); });
+});
+uploader.addEventListener('drop', e => {
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  imageInput.files = e.dataTransfer.files;
+  const reader = new FileReader();
+  reader.onload = () => { currentImageData = reader.result; showPreview(currentImageData); }
+  reader.readAsDataURL(file);
+});
+previewArea.addEventListener('click', () => imageInput.click());
+uploader.addEventListener('click', () => imageInput.click());
+
+// severity selection
+severityGroup.addEventListener('click', (e)=>{
+  const pill = e.target.closest('.pill');
+  if(!pill) return;
+  setSeverity(pill.dataset.level);
+});
+severityGroup.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    const pill = e.target.closest('.pill');
+    if(pill) setSeverity(pill.dataset.level);
+  }
+});
+function setSeverity(level){
+  selectedSeverity = level;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.toggle('active', p.dataset.level===level));
+}
+
+function showMessage(msg, isError=false){
+  formMsg.textContent = msg;
+  formMsg.style.color = isError? 'var(--danger)' : 'var(--muted)';
+  setTimeout(()=>{ formMsg.textContent=''; },3500);
+}
+
+// localStorage handling
+function loadReports(){ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):[]; }
+function saveReports(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+function renderReports(){
+  const arr = loadReports();
+  reportsList.innerHTML = '';
+  if(!arr.length){ reportsList.innerHTML='<div style="color:var(--muted);font-size:13px">No reports yet</div>'; return; }
+  arr.slice().reverse().forEach(r=>{
+    const card=document.createElement('div'); card.className='card';
+    const img=document.createElement('img'); img.src=r.image; img.alt='report image';
+    const meta=document.createElement('div'); meta.className='meta';
+    const title=document.createElement('h3'); title.textContent=r.description? (r.description.slice(0,60)+(r.description.length>60?'...':'')):'No description';
+    const p=document.createElement('p'); p.textContent=r.description||'';
+    const sev=document.createElement('div'); sev.className='sev '+(r.severity||'Low'); sev.textContent=r.severity||'Low';
+    const when=document.createElement('div'); when.style.fontSize='12px'; when.style.color='var(--muted)'; when.textContent=new Date(r.date).toLocaleString();
+    meta.appendChild(title); meta.appendChild(p); meta.appendChild(sev); meta.appendChild(when);
+
+    const actions=document.createElement('div'); actions.className='actions';
+    const del=document.createElement('button'); del.className='small'; del.textContent='Delete';
+    del.addEventListener('click', ()=> {
+      const all=loadReports();
+      const filtered=all.filter(x=>x.date!==r.date);
+      saveReports(filtered); renderReports(); showMessage('Report removed', false);
+    });
+    actions.appendChild(del);
+
+    card.appendChild(img); card.appendChild(meta); card.appendChild(actions);
+    reportsList.appendChild(card);
+  });
+}
+
+// Submit & clear
+submitBtn.addEventListener('click', ()=>{
+  if(!currentImageData){ showMessage('Please add an image', true); return; }
+  if(!desc.value.trim()){ showMessage('Please add a description', true); return; }
+  if(!selectedSeverity){ showMessage('Please select a severity', true); return; }
+
+  const reports = loadReports();
+  reports.push({image:currentImageData, description:desc.value.trim(), severity:selectedSeverity, date:new Date().toISOString()});
+  saveReports(reports);
+
+  desc.value=''; setSeverity(null); clearPreview(); imageInput.value='';
+  renderReports(); showMessage('Report submitted', false);
+});
+
+clearBtn.addEventListener('click', ()=>{ desc.value=''; setSeverity(null); clearPreview(); imageInput.value=''; showMessage('Form cleared', false); });
+clearAll.addEventListener('click', ()=>{ if(!confirm('Clear all saved reports?')) return; localStorage.removeItem(STORAGE_KEY); renderReports(); showMessage('All reports cleared', false); });
+
+clearPreview();
+renderReports();
+async function submitReport() {
+    const fd = new FormData();
+    fd.append("image", selectedImageFile);
+    fd.append("description", descriptionText);
+    fd.append("severity", selectedSeverity);
+
+    await fetch("http://127.0.0.1:8000/api/save/", {
+        method: "POST",
+        body: fd
+    });
+
+    fetchReports();
+}
+
+async function fetchReports() {
+    const res = await fetch("http://127.0.0.1:8000/api/list/");
+    const data = await res.json();
+    renderUI(data); 
+}
+
+async function deleteReport(id) {
+    await fetch(`http://127.0.0.1:8000/api/delete/${id}/`, {
+        method: "POST"
+    });
+    fetchReports();
+}
+
+</script>
+</body>
+</html>
